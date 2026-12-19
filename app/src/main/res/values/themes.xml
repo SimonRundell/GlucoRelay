@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base application theme; actual colours/typography come from the Compose
+         Material3 theme in ui/theme. This XML theme only needs to exist so the
+         manifest has a non-Compose fallback theme to point at. -->
+    <style name="Theme.GlucoRelay" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

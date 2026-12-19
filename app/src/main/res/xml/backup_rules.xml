@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pre-Android-12 backup rules. The DataStore/EncryptedSharedPreferences files holding the
+     API key must never be backed up - see data_extraction_rules.xml for the Android 12+ equivalent. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="file" path="datastore" />
+</full-backup-content>
