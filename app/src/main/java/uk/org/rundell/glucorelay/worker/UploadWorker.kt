@@ -33,6 +33,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     override suspend fun doWork(): Result {
         val queueEntryId = inputData.getLong(KEY_QUEUE_ENTRY_ID, -1L)
         if (queueEntryId == -1L) return Result.failure()
+        val isManualRetry = inputData.getBoolean(KEY_IS_MANUAL_RETRY, false)
 
         val app = applicationContext as GlucoRelayApp
         val uploadQueueDao = app.database.uploadQueueDao()
@@ -45,10 +46,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             return Result.failure()
         }
 
-        // overrideUrl exists only for the Settings screen's "send test reading" diagnostic
-        // action, so a one-off synthetic test can go to a scratch endpoint without ever
-        // touching the real, persisted endpoint setting used for actual readings.
-        val endpointUrl = inputData.getString(KEY_OVERRIDE_URL) ?: app.settings.endpointUrl.first()
+        val endpointUrl = app.settings.endpointUrl.first()
         if (endpointUrl.isBlank()) {
             uploadQueueDao.update(queueEntry.copy(status = UploadStatus.FAILED, lastError = "no endpoint URL configured"))
             return Result.failure()
@@ -71,7 +69,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 authorization = apiKey.takeIf { it.isNotBlank() }?.let { "Bearer $it" },
                 reading = request,
             )
-            handleResponse(uploadQueueDao, queueEntry, response.isSuccessful, response.code())
+            handleResponse(uploadQueueDao, queueEntry, response.isSuccessful, response.code(), isManualRetry)
         } catch (e: IOException) {
             Log.w(TAG, "upload failed, will retry", e)
             uploadQueueDao.update(
@@ -86,6 +84,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         entry: UploadQueueEntry,
         isSuccessful: Boolean,
         code: Int,
+        isManualRetry: Boolean,
     ): Result {
         val attempts = entry.attempts + 1
         return when {
@@ -104,6 +103,13 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 dao.update(entry.copy(attempts = attempts, lastError = "HTTP $code"))
                 Result.retry()
             }
+            isManualRetry -> {
+                // A user-triggered retry that still fails isn't worth surfacing as FAILED again -
+                // it already was, and the user just acknowledged that. Drop it instead of
+                // leaving the diagnostics queue stuck in the same state forever.
+                dao.delete(entry)
+                Result.failure()
+            }
             else -> {
                 dao.update(entry.copy(status = UploadStatus.FAILED, attempts = attempts, lastError = "HTTP $code"))
                 Result.failure()
@@ -114,16 +120,11 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     companion object {
         private const val TAG = "UploadWorker"
         private const val KEY_QUEUE_ENTRY_ID = "queueEntryId"
-        private const val KEY_OVERRIDE_URL = "overrideUrl"
+        private const val KEY_IS_MANUAL_RETRY = "isManualRetry"
 
-        fun enqueue(context: Context, queueEntryId: Long, overrideUrl: String? = null) {
+        fun enqueue(context: Context, queueEntryId: Long, isManualRetry: Boolean = false) {
             val request = OneTimeWorkRequestBuilder<UploadWorker>()
-                .setInputData(
-                    workDataOf(
-                        KEY_QUEUE_ENTRY_ID to queueEntryId,
-                        KEY_OVERRIDE_URL to overrideUrl,
-                    ),
-                )
+                .setInputData(workDataOf(KEY_QUEUE_ENTRY_ID to queueEntryId, KEY_IS_MANUAL_RETRY to isManualRetry))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()

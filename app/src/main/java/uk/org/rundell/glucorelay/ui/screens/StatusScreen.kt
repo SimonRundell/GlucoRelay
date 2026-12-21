@@ -4,9 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -35,6 +36,7 @@ fun StatusScreen(onOpenSettings: () -> Unit) {
             modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Text("GlucoRelay - Status", style = MaterialTheme.typography.headlineMedium)
             if (reading == null) {
                 Text("Last reading: -- (no notification captured yet)")
             } else {
@@ -46,7 +48,13 @@ fun StatusScreen(onOpenSettings: () -> Unit) {
             Text(queueSummary(pendingCount, failedCount))
             Text("Last synced: ${lastSyncedAt?.let { timeFormat.format(Date(it)) } ?: "never"}")
 
-            TextButton(onClick = onOpenSettings) {
+            if (failedCount > 0) {
+                OutlinedButton(onClick = { viewModel.retryFailedUploads() }) {
+                    Text("Retry failed uploads")
+                }
+            }
+
+            OutlinedButton(onClick = onOpenSettings) {
                 Text("Settings")
             }
         }

@@ -5,6 +5,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import uk.org.rundell.glucorelay.ui.screens.AboutScreen
 import uk.org.rundell.glucorelay.ui.screens.SettingsScreen
 import uk.org.rundell.glucorelay.ui.screens.SetupScreen
 import uk.org.rundell.glucorelay.ui.screens.StatusScreen
@@ -14,6 +15,7 @@ object GlucoRelayRoute {
     const val SETUP = "setup"
     const val STATUS = "status"
     const val SETTINGS = "settings"
+    const val ABOUT = "about"
 }
 
 @Composable
@@ -37,6 +39,12 @@ fun GlucoRelayNavHost(navController: NavHostController = rememberNavController()
         }
         composable(GlucoRelayRoute.SETTINGS) {
             SettingsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenAbout = { navController.navigate(GlucoRelayRoute.ABOUT) },
+            )
+        }
+        composable(GlucoRelayRoute.ABOUT) {
+            AboutScreen(
                 onBack = { navController.popBackStack() },
             )
         }

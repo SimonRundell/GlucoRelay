@@ -10,21 +10,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import uk.org.rundell.glucorelay.notification.CamApsNotificationListener
 
 /**
  * First-run setup: explain what the app does, grant notification access,
  * request battery-optimisation exemption, enter endpoint URL + API key.
  *
- * TODO (docs/DESIGN.md §4.7): endpoint URL + API key fields, saved via AppSettings
- * (DataStore + EncryptedSharedPreferences). Not needed yet to test the notification
- * listener (build-order step 2), so deferred.
  */
 @Composable
 fun SetupScreen(onSetupComplete: () -> Unit) {
@@ -35,7 +32,7 @@ fun SetupScreen(onSetupComplete: () -> Unit) {
             modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Set up GlucoRelay")
+            Text("Set up GlucoRelay", style = MaterialTheme.typography.headlineMedium)
             Text(
                 "GlucoRelay reads your glucose readings from CamAPS FX's notification " +
                     "and relays them to your own server. It never touches CamAPS FX itself.",
@@ -67,11 +64,6 @@ fun SetupScreen(onSetupComplete: () -> Unit) {
             }) {
                 Text("Ignore battery optimisation")
             }
-
-            Text(
-                "Diagnostics: check Logcat for tag \"${CamApsNotificationListener.CAMAPS_PACKAGE_PREFIX}\" " +
-                    "or \"CamApsListener\" while CamAPS FX posts an update.",
-            )
 
             Button(onClick = onSetupComplete) {
                 Text("Continue")

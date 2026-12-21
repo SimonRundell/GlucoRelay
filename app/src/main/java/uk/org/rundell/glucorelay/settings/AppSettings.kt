@@ -25,7 +25,7 @@ private val Context.dataStore by preferencesDataStore(name = "glucorelay_setting
 class AppSettings(context: Context) {
     private val appContext = context.applicationContext
 
-    val endpointUrl: Flow<String> = appContext.dataStore.data.map { it[ENDPOINT_URL_KEY] ?: "" }
+    val endpointUrl: Flow<String> = appContext.dataStore.data.map { it[ENDPOINT_URL_KEY] ?: DEFAULT_ENDPOINT_URL }
 
     val postIntervalMinutes: Flow<Int> = appContext.dataStore.data.map {
         it[POST_INTERVAL_MINUTES_KEY] ?: DEFAULT_POST_INTERVAL_MINUTES
@@ -90,6 +90,10 @@ class AppSettings(context: Context) {
         private const val SECURE_PREFS_FILE_NAME = "glucorelay_secure_prefs"
         private const val API_KEY_PREF = "api_key"
 
+        // Pre-filled rather than blank while this is still in closed testing - almost every
+        // early tester is pointed at this instance rather than their own self-hosted backend.
+        // Still just a default: the field remains editable and anyone self-hosting overrides it.
+        const val DEFAULT_ENDPOINT_URL = "https://glucose.simonrundell.com/api/glucose-readings.php"
         const val DEFAULT_POST_INTERVAL_MINUTES = 5
         const val MIN_POST_INTERVAL_MINUTES = 1
         const val MAX_POST_INTERVAL_MINUTES = 5
